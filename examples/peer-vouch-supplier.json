@@ -1,0 +1,26 @@
+{
+  "schema_version": "0.1.0",
+  "record_id": "01J9ZR5H8N2P6X4V1B7T3M0K5C",
+  "type": "vouch",
+  "subject": {
+    "kind": "supplier",
+    "id": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+    "display_name": "KaJota Labs"
+  },
+  "observer": {
+    "id": "did:key:z6MkjV3n8Kx2y9wLh7dQeS1rT4uYb6oXpZaWmNc3vFgHj9Ks",
+    "attestation_ref": "attested_peering:0x77ee88ff"
+  },
+  "claim": {
+    "capability": "payment.transfer"
+  },
+  "observation": {
+    "observed_at": "2026-07-26T10:00:00Z",
+    "method": "peer_report",
+    "result": "fulfilled",
+    "confidence": "medium"
+  },
+  "prev": "sha256:7788ee997788ee997788ee997788ee997788ee997788ee997788ee997788ee99",
+  "signature_alg": "ed25519",
+  "signature": "base64:v2NfAMeAcAif5rWb2NVpvW+MdhF5feIOcK5y4r0Zi0Z6TolgY8rCxI1AQ7TD/jcIg8xH2KHtVkz9mZyqpUkqBw=="
+}

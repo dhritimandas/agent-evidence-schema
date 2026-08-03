@@ -1,0 +1,37 @@
+{
+  "schema_version": "0.1.0",
+  "record_id": "01JZQ8F2M4K7X9V3B5N6R8T0Y2",
+  "type": "conformance",
+  "subject": {
+    "kind": "supplier",
+    "id": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+    "display_name": "KaJota Labs"
+  },
+  "observer": {
+    "id": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
+    "attestation_ref": "attested_peering:0xab12cd34"
+  },
+  "claim": {
+    "capability": "escrow.hold_and_release",
+    "declared_in": "https://kajota-labs.example.com/skill.md",
+    "declared_hash": "sha256:9f2b7c1e9f2b7c1e9f2b7c1e9f2b7c1e9f2b7c1e9f2b7c1e9f2b7c1e9f2b7c1e"
+  },
+  "observation": {
+    "observed_at": "2026-07-25T08:15:00Z",
+    "window": {
+      "start": "2026-07-24T08:00:00Z",
+      "end": "2026-07-25T08:00:00Z"
+    },
+    "method": "sandbox_selftest",
+    "result": "success",
+    "measurements": {
+      "n_probes": 240,
+      "uptime_ratio": 0.987,
+      "p50_latency_ms": 72
+    },
+    "confidence": "high"
+  },
+  "prev": "sha256:1c4d5e6f1c4d5e6f1c4d5e6f1c4d5e6f1c4d5e6f1c4d5e6f1c4d5e6f1c4d5e6f",
+  "signature_alg": "ed25519",
+  "signature": "base64:jVbQBSUTdN/ldXhSiSKC4AbPU/nWmXoDukuNLYlAsTNoWI3asaFCo2OmyUA5nUI6jHQ8Dn1sroHo99Msks0MBA=="
+}

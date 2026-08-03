@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schema/evidence-record-v0.1.json",
+  "title": "Evidence Record",
+  "description": "A signed statement from one observer about one subject, at one time.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_id",
+    "type",
+    "subject",
+    "observer",
+    "claim",
+    "observation",
+    "signature_alg",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version of this schema."
+    },
+    "record_id": {
+      "type": "string",
+      "description": "Unique. ULID or UUIDv7.",
+      "anyOf": [
+        { "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+        { "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" }
+      ]
+    },
+    "type": {
+      "type": "string",
+      "enum": ["liveness", "conformance", "attestation", "vouch"]
+    },
+    "subject": {
+      "type": "object",
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["supplier", "service"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A stable identifier. Prefer a DID or a key fingerprint."
+        },
+        "display_name": {
+          "type": "string"
+        }
+      }
+    },
+    "observer": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The identity of the monitor."
+        },
+        "attestation_ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Points to the attestation that admitted this observer."
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "required": ["capability"],
+      "properties": {
+        "capability": {
+          "type": "string",
+          "anyOf": [
+            {
+              "enum": [
+                "escrow.hold_and_release",
+                "payment.transfer",
+                "identity.verify",
+                "storage.read",
+                "storage.write",
+                "translation.text",
+                "summarization.text",
+                "scheduling.book",
+                "memory.store",
+                "data.query"
+              ]
+            },
+            { "pattern": "^x-.+$" }
+          ]
+        },
+        "declared_in": {
+          "type": "string",
+          "format": "uri"
+        },
+        "declared_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "required": ["observed_at", "method", "result"],
+      "properties": {
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "window": {
+          "type": "object",
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "string", "format": "date-time" },
+            "end": { "type": "string", "format": "date-time" }
+          }
+        },
+        "method": {
+          "type": "string",
+          "enum": ["http_probe", "sandbox_selftest", "transaction_outcome", "peer_report"]
+        },
+        "result": {
+          "type": "string",
+          "enum": ["fulfilled", "failed", "unreachable", "inconclusive"]
+        },
+        "measurements": {
+          "type": "object",
+          "description": "Free object. Recommended keys: n_probes, uptime_ratio, p50_latency_ms."
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        }
+      }
+    },
+    "prev": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Hash of this observer's previous record."
+    },
+    "signature_alg": {
+      "type": "string",
+      "enum": ["ed25519"]
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^base64:[A-Za-z0-9+/]+=*$",
+      "description": "Over the canonical JSON of all other fields."
+    }
+  }
+}
