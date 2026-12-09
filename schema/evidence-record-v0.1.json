@@ -4,6 +4,7 @@
   "title": "Evidence Record",
   "description": "A signed statement from one observer about one subject, at one time.",
   "type": "object",
+  "$ref": "#/$defs/strictValue",
   "required": [
     "schema_version",
     "record_id",
@@ -105,16 +106,13 @@
       "type": "object",
       "required": ["observed_at", "method", "result"],
       "properties": {
-        "observed_at": {
-          "type": "string",
-          "format": "date-time"
-        },
+        "observed_at": { "$ref": "#/$defs/timestamp" },
         "window": {
           "type": "object",
           "required": ["start", "end"],
           "properties": {
-            "start": { "type": "string", "format": "date-time" },
-            "end": { "type": "string", "format": "date-time" }
+            "start": { "$ref": "#/$defs/timestamp" },
+            "end": { "$ref": "#/$defs/timestamp" }
           }
         },
         "method": {
@@ -127,7 +125,10 @@
         },
         "measurements": {
           "type": "object",
-          "description": "Free object. Recommended keys: n_probes, uptime_ratio, p50_latency_ms."
+          "description": "Free object. Recommended keys: n_probes, n_success, p50_latency_ms. Durations are integer milliseconds with an _ms suffix.",
+          "patternProperties": {
+            "_ms$": { "type": "integer", "minimum": 0 }
+          }
         },
         "confidence": {
           "type": "string",
@@ -148,6 +149,27 @@
       "type": "string",
       "pattern": "^base64:[A-Za-z0-9+/]+=*$",
       "description": "Over the canonical JSON of all other fields."
+    }
+  },
+  "$defs": {
+    "printableAscii": {
+      "description": "No character outside printable ASCII (0x20-0x7E). Written as a negated class, not an anchored pattern, because a trailing $ also matches before a final newline in some regex engines.",
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "[^\\x20-\\x7E]" }
+    },
+    "timestamp": {
+      "description": "RFC 3339 date-time in UTC with a Z suffix and optional millisecond fraction.",
+      "allOf": [{ "$ref": "#/$defs/printableAscii" }],
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{3})?Z$"
+    },
+    "strictValue": {
+      "description": "Applied to the whole record. Every object key is printable ASCII and no number has a fraction. Strict parsing must also reject whole-number floats such as 1.0, which JSON Schema treats as integers.",
+      "type": ["object", "array", "string", "integer", "boolean", "null"],
+      "propertyNames": { "$ref": "#/$defs/printableAscii" },
+      "additionalProperties": { "$ref": "#/$defs/strictValue" },
+      "items": { "$ref": "#/$defs/strictValue" }
     }
   }
 }

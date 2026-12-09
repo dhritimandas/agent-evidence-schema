@@ -9,3 +9,16 @@ JSON has no comment syntax, so the fault for each file is explained here instead
   `observation.result` set to `"success"`, which is not in the controlled enum
   (`fulfilled`, `failed`, `unreachable`, `inconclusive`). Free-text results would
   make consumer policy un-automatable.
+- **bad-timestamp.json** — a copy of `liveness-supplier.json` with
+  `observation.observed_at` set to `"2026-07-25 08:15:00+02:00"`. Timestamps
+  must be RFC 3339 in UTC with a `Z` suffix, so one instant has one string.
+- **non-ascii-key.json** — a copy of `liveness-supplier.json` with a
+  `measurements` key that contains `é`. Every object key, at any depth, must be
+  printable ASCII.
+- **fractional-number.json** — a copy of `liveness-supplier.json` with
+  `measurements.n_success` set to `497.5`. No number in a record may have a
+  fraction. (A whole-number float such as `497.0` passes JSON Schema; the
+  strict parser `parse_record` rejects it.)
+- **float-duration.json** — a copy of `liveness-supplier.json` with
+  `measurements.p50_latency_ms` set to the string `"45"`. A key that ends in
+  `_ms` is a duration and must be a non-negative integer.

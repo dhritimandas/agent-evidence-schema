@@ -1,6 +1,7 @@
 """Canonical serialization, signing, and verification for evidence records."""
 
 import hashlib
+import json
 from base64 import b64decode, b64encode
 
 import rfc8785
@@ -13,6 +14,68 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 SIGNATURE_ALG = "ed25519"
 
 
+class RecordParseError(ValueError):
+    """Raised when record text breaks the strict parsing rules."""
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
+    obj: dict = {}
+    for key, value in pairs:
+        if key in obj:
+            raise RecordParseError(f"duplicate key: {key!r}")
+        obj[key] = value
+    return obj
+
+
+def _reject_float(token: str) -> None:
+    raise RecordParseError(f"non-integer number: {token}")
+
+
+def _reject_constant(token: str) -> None:
+    raise RecordParseError(f"non-finite number: {token}")
+
+
+def _reject_floats(value: object) -> None:
+    if isinstance(value, float):
+        raise RecordParseError(f"non-integer number: {value!r}")
+    if isinstance(value, dict):
+        for item in value.values():
+            _reject_floats(item)
+    elif isinstance(value, list):
+        for item in value:
+            _reject_floats(item)
+
+
+def parse_record(text: str | bytes) -> dict:
+    """Parse record JSON text under the strict v0.2 rules.
+
+    Any number token with a fraction or an exponent (for example `1.0` or `1e2`)
+    is rejected, as are `NaN`, `Infinity`, and duplicate object keys.
+
+    Args:
+        text: The record as JSON text. Bytes must be UTF-8.
+
+    Returns:
+        The parsed record.
+
+    Raises:
+        RecordParseError: If the text breaks a strict parsing rule or is not an
+            object.
+        json.JSONDecodeError: If the text is not JSON.
+    """
+    if isinstance(text, bytes):
+        text = text.decode("utf-8")
+    record = json.loads(
+        text,
+        object_pairs_hook=_reject_duplicate_keys,
+        parse_float=_reject_float,
+        parse_constant=_reject_constant,
+    )
+    if not isinstance(record, dict):
+        raise RecordParseError("a record must be a JSON object")
+    return record
+
+
 def canonical_bytes(record: dict) -> bytes:
     """Serialize a record with the JSON Canonicalization Scheme (RFC 8785).
 
@@ -21,7 +84,11 @@ def canonical_bytes(record: dict) -> bytes:
 
     Returns:
         The RFC 8785 canonical UTF-8 bytes of the record.
+
+    Raises:
+        RecordParseError: If the record contains a float.
     """
+    _reject_floats(record)
     return rfc8785.dumps(record)
 
 
