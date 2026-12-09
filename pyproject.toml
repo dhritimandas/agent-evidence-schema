@@ -1,6 +1,6 @@
 [project]
 name = "evidence-record"
-version = "0.1.0"
+version = "0.2.0"
 description = "Signed evidence records for supplier observation"
 requires-python = ">=3.11"
 dependencies = [

@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "record_id": "01JZQ8F2M4K7X9V3B5N6R8T0Y2",
   "type": "conformance",
   "subject": {
@@ -8,8 +8,9 @@
     "display_name": "KaJota Labs"
   },
   "observer": {
-    "id": "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH",
-    "attestation_ref": "attested_peering:0xab12cd34"
+    "id": "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw",
+    "key_id": "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw",
+    "admission_ref": "admission:0xab12cd34"
   },
   "claim": {
     "capability": "escrow.hold_and_release",

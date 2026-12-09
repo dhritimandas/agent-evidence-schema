@@ -1,0 +1,37 @@
+{
+  "schema_version": "0.2.0",
+  "record_id": "01J9ZQ8F2M4K7X9V3B5N6R8T0Y",
+  "type": "liveness",
+  "subject": {
+    "kind": "supplier",
+    "id": "did:key:z6MkjV3n8Kx2y9wLh7dQeS1rT4uYb6oXpZaWmNc3vFgHj9Ks",
+    "display_name": "Aurora Compute"
+  },
+  "observer": {
+    "id": "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw",
+    "key_id": "did:web:aurora-monitor.example.com",
+    "admission_ref": "admission:0x1122aabb"
+  },
+  "claim": {
+    "capability": "storage.read",
+    "declared_in": "https://aurora-compute.example.com/skill.md",
+    "declared_hash": "sha256:4a1c9e2b4a1c9e2b4a1c9e2b4a1c9e2b4a1c9e2b4a1c9e2b4a1c9e2b4a1c9e2b"
+  },
+  "observation": {
+    "observed_at": "2026-07-25T08:15:00Z",
+    "window": {
+      "start": "2026-07-24T08:00:00Z",
+      "end": "2026-07-25T08:00:00Z"
+    },
+    "method": "http_probe",
+    "result": "fulfilled",
+    "measurements": {
+      "n_probes": 500,
+      "n_success": 497,
+      "p50_latency_ms": 45
+    },
+    "confidence": "high"
+  },
+  "signature_alg": "ed25519",
+  "signature": "base64:zhwOrT1Qpp/JVBXnUNl8a54M99KB3Iz5T3mHRWwwEJMPhfjWWnfZxFNarWZYXAHRrC3e3Tzy+2NTaI4UgIT4Bw=="
+}

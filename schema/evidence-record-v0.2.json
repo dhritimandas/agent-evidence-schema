@@ -1,10 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/schema/evidence-record-v0.1.json",
+  "$id": "https://example.org/schema/evidence-record-v0.2.json",
   "title": "Evidence Record",
   "description": "A signed statement from one observer about one subject, at one time.",
   "type": "object",
   "$ref": "#/$defs/strictValue",
+  "if": {
+    "properties": { "type": { "const": "outcome_report" } },
+    "required": ["type"]
+  },
+  "then": { "required": ["interaction"] },
   "required": [
     "schema_version",
     "record_id",
@@ -32,7 +37,7 @@
     },
     "type": {
       "type": "string",
-      "enum": ["liveness", "conformance", "attestation", "vouch"]
+      "enum": ["liveness", "conformance", "attestation", "outcome_report"]
     },
     "subject": {
       "type": "object",
@@ -49,22 +54,54 @@
         },
         "display_name": {
           "type": "string"
+        },
+        "card_hash": {
+          "$ref": "#/$defs/sha256",
+          "description": "Hash of the subject's capability card at observation time."
+        },
+        "deployment_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Identifies the specific deployment of the subject that was observed."
         }
       }
     },
     "observer": {
       "type": "object",
-      "required": ["id"],
+      "required": ["id", "key_id"],
       "properties": {
         "id": {
           "type": "string",
           "minLength": 1,
           "description": "The identity of the monitor."
         },
-        "attestation_ref": {
+        "key_id": {
+          "type": "string",
+          "maxLength": 56,
+          "pattern": "^did:key:z6Mk[1-9A-HJ-NP-Za-km-z]{44}$",
+          "description": "The Ed25519 key that signed this record, as a did:key."
+        },
+        "admission_ref": {
           "type": "string",
           "minLength": 1,
-          "description": "Points to the attestation that admitted this observer."
+          "description": "Points to the admission record that admitted this observer."
+        }
+      }
+    },
+    "interaction": {
+      "type": "object",
+      "required": ["ref", "witness"],
+      "description": "The interaction this record reports on. Required when type is outcome_report.",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Identifies the interaction."
+        },
+        "witness": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Evidence that the interaction took place. Semantics TBD."
         }
       }
     },
@@ -96,10 +133,7 @@
           "type": "string",
           "format": "uri"
         },
-        "declared_hash": {
-          "type": "string",
-          "pattern": "^sha256:[0-9a-f]{64}$"
-        }
+        "declared_hash": { "$ref": "#/$defs/sha256" }
       }
     },
     "observation": {
@@ -117,7 +151,7 @@
         },
         "method": {
           "type": "string",
-          "enum": ["http_probe", "sandbox_selftest", "transaction_outcome", "peer_report"]
+          "enum": ["http_probe", "sandbox_selftest", "transaction_outcome", "peer_report", "proxy_witness"]
         },
         "result": {
           "type": "string",
@@ -137,8 +171,7 @@
       }
     },
     "prev": {
-      "type": "string",
-      "pattern": "^sha256:[0-9a-f]{64}$",
+      "$ref": "#/$defs/sha256",
       "description": "Hash of this observer's previous record."
     },
     "signature_alg": {
@@ -152,6 +185,12 @@
     }
   },
   "$defs": {
+    "sha256": {
+      "description": "maxLength stops a trailing newline, which some regex engines let a final $ accept.",
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
     "printableAscii": {
       "description": "No character outside printable ASCII (0x20-0x7E). Written as a negated class, not an anchored pattern, because a trailing $ also matches before a final newline in some regex engines.",
       "type": "string",
@@ -165,8 +204,10 @@
       "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{3})?Z$"
     },
     "strictValue": {
-      "description": "Applied to the whole record. Every object key is printable ASCII and no number has a fraction. Strict parsing must also reject whole-number floats such as 1.0, which JSON Schema treats as integers.",
+      "description": "Applied to the whole record. Every object key is printable ASCII and every number is an integer within +/-(2^53 - 1), the RFC 8785 safe range. Strict parsing must also reject whole-number floats such as 1.0, which JSON Schema treats as integers.",
       "type": ["object", "array", "string", "integer", "boolean", "null"],
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
       "propertyNames": { "$ref": "#/$defs/printableAscii" },
       "additionalProperties": { "$ref": "#/$defs/strictValue" },
       "items": { "$ref": "#/$defs/strictValue" }

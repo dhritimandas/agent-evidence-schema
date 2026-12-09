@@ -19,6 +19,12 @@ JSON has no comment syntax, so the fault for each file is explained here instead
   `measurements.n_success` set to `497.5`. No number in a record may have a
   fraction. (A whole-number float such as `497.0` passes JSON Schema; the
   strict parser `parse_record` rejects it.)
-- **float-duration.json** — a copy of `liveness-supplier.json` with
+- **string-duration.json** — a copy of `liveness-supplier.json` with
   `measurements.p50_latency_ms` set to the string `"45"`. A key that ends in
   `_ms` is a duration and must be a non-negative integer.
+- **outcome-report-missing-interaction.json** — a copy of
+  `outcome-report-supplier.json` with `interaction` deleted. An
+  `outcome_report` must name the interaction it reports on.
+- **bad-key-id.json** — a copy of `liveness-supplier.json` with
+  `observer.key_id` set to a `did:web`. The signing key must be an Ed25519
+  `did:key`, so a verifier can get the public key from the record alone.

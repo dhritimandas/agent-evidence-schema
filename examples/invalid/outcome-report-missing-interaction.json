@@ -1,22 +1,25 @@
 {
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "record_id": "01J9ZR5H8N2P6X4V1B7T3M0K5C",
-  "type": "vouch",
+  "type": "outcome_report",
   "subject": {
     "kind": "supplier",
     "id": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
-    "display_name": "KaJota Labs"
+    "display_name": "KaJota Labs",
+    "card_hash": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+    "deployment_id": "kajota-labs/payments/eu-west-1"
   },
   "observer": {
-    "id": "did:key:z6MkjV3n8Kx2y9wLh7dQeS1rT4uYb6oXpZaWmNc3vFgHj9Ks",
-    "attestation_ref": "attested_peering:0x77ee88ff"
+    "id": "did:key:z6MkiaMbhXHNA4eJVCCj8dbzKzTgYDKf6crKgHVHid1F1WCT",
+    "key_id": "did:key:z6MkiaMbhXHNA4eJVCCj8dbzKzTgYDKf6crKgHVHid1F1WCT",
+    "admission_ref": "admission:0x77ee88ff"
   },
   "claim": {
     "capability": "payment.transfer"
   },
   "observation": {
     "observed_at": "2026-07-26T10:00:00Z",
-    "method": "peer_report",
+    "method": "proxy_witness",
     "result": "fulfilled",
     "confidence": "medium"
   },

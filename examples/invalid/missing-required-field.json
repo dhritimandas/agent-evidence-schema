@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "record_id": "01J9ZQ8F2M4K7X9V3B5N6R8T0Y",
   "type": "liveness",
   "subject": {
@@ -8,8 +8,9 @@
     "display_name": "Aurora Compute"
   },
   "observer": {
-    "id": "did:key:z6MkuR2s7Yc4x9wPq1nDvT8mLb3oXhAeS5rZgKj6vFwHc2Nt",
-    "attestation_ref": "attested_peering:0x1122aabb"
+    "id": "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw",
+    "key_id": "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw",
+    "admission_ref": "admission:0x1122aabb"
   },
   "claim": {
     "capability": "storage.read",

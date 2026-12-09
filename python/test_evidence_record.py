@@ -17,7 +17,7 @@ from evidence_record import (
 )
 
 ROOT = Path(__file__).parent.parent
-SCHEMA_PATH = ROOT / "schema" / "evidence-record-v0.1.json"
+SCHEMA_PATH = ROOT / "schema" / "evidence-record-v0.2.json"
 EXAMPLES_DIR = ROOT / "examples"
 INVALID_DIR = EXAMPLES_DIR / "invalid"
 
@@ -138,6 +138,15 @@ def test_schema_rejects_non_printable_ascii_keys(validator, key):
 def test_schema_rejects_bad_timestamps(validator, timestamp):
     record = parse_record((EXAMPLES_DIR / "liveness-supplier.json").read_text())
     record["observation"]["observed_at"] = timestamp
+
+    with pytest.raises(jsonschema.ValidationError):
+        validator.validate(record)
+
+
+@pytest.mark.parametrize("value", [2**53, -(2**53)])
+def test_schema_rejects_integers_outside_safe_range(validator, value):
+    record = parse_record((EXAMPLES_DIR / "liveness-supplier.json").read_text())
+    record["observation"]["measurements"]["n_probes"] = value
 
     with pytest.raises(jsonschema.ValidationError):
         validator.validate(record)

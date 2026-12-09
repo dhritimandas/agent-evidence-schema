@@ -1,21 +1,12 @@
-# Open questions for Andre
+# Open questions
 
-1. Does `attestation_ref` match the identifier that `attested_peering` already uses?
+1. Who publishes the log? One log per observer, or one shared log?
 
-   Andre's answer:
+2. What is the minimum count of independent observers before a consumer should act?
 
-2. Who publishes the log? One log per observer, or one shared log?
+3. How does a supplier contest a record? Is there a `dispute` record type?
 
-   Andre's answer:
+4. Does hardware attestation enter as a separate `type`, or as a field on `observer`?
 
-3. What is the minimum count of independent observers before a consumer should act?
-
-   Andre's answer:
-
-4. How does a supplier contest a record? Is there a `dispute` record type?
-
-   Andre's answer:
-
-5. Does hardware attestation enter as a separate `type`, or as a field on `observer`?
-
-   Andre's answer:
+5. What does `interaction.witness` contain, and what exactly does the
+   `proxy_witness` method assert?
