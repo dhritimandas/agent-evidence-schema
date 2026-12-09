@@ -7,7 +7,7 @@ import jsonschema
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from evidence_record import canonical_json, chain_hash, sign_record, verify_record
+from evidence_record import canonical_bytes, chain_hash, sign_record, verify_record
 
 ROOT = Path(__file__).parent.parent
 SCHEMA_PATH = ROOT / "schema" / "evidence-record-v0.1.json"
@@ -63,20 +63,20 @@ def test_modified_record_fails_verification():
     assert verify_record(tampered, public_key) is False
 
 
-def test_canonical_json_stable_across_key_order():
+def test_canonical_bytes_stable_across_key_order():
     a = {"type": "liveness", "subject": {"kind": "supplier", "id": "x"}}
     b = {"subject": {"id": "x", "kind": "supplier"}, "type": "liveness"}
 
-    assert canonical_json(a) == canonical_json(b)
+    assert canonical_bytes(a) == canonical_bytes(b)
 
 
-def test_canonical_json_has_no_whitespace():
+def test_canonical_bytes_has_no_whitespace():
     record = {"b": 1, "a": [1, 2, 3]}
 
-    assert canonical_json(record) == '{"a":[1,2,3],"b":1}'
+    assert canonical_bytes(record) == b'{"a":[1,2,3],"b":1}'
 
 
-def test_chain_hash_is_sha256_of_canonical_json():
+def test_chain_hash_is_sha256_of_canonical_bytes():
     record = {"a": 1}
 
     result = chain_hash(record)
