@@ -70,3 +70,52 @@ against the schema.
 Anything else uses an `x-` prefix, for example `x-slum-detection`. The list
 grows only by pull request. This is what makes one supplier replaceable by
 another.
+
+## What a record does not prove
+
+A valid signature proves one thing: the holder of the `observer.key_id`
+private key signed these exact canonical bytes. A record does **not** prove
+any of the following.
+
+- **That the subject is trustworthy.** A record is evidence, not a verdict
+  (principle 1). The consumer's own policy turns evidence into a decision.
+- **That the observation is true.** The observer can lie, make an error, or
+  probe the wrong endpoint. The signature binds the observer to the claim; it
+  does not make the claim correct.
+- **That the observer may speak.** `admission_ref` is only a pointer. The
+  consumer must resolve it and check that the admission is valid for
+  `observed_at`.
+- **That `observer.key_id` belongs to `observer.id`.** When the two differ,
+  the binding between them must come from somewhere else, for example the
+  admission record. The schema does not check it.
+- **That the time is correct.** `observed_at` is the observer's own claim. No
+  trusted clock is involved.
+- **That the chain is complete.** `prev` shows that a record follows another
+  record. It cannot show that the observer published every record, or that
+  it keeps only one chain.
+- **That the interaction took place.** `interaction.ref` and
+  `interaction.witness` are claims by the observer. Their verification rules
+  are not defined yet.
+- **That the subject behaves the same elsewhere.** A record covers one
+  capability, one deployment (if `deployment_id` is set), and one moment or
+  window.
+
+## Threats
+
+Each entry gives the attack, what the format does about it, and what it
+leaves to the consumer.
+
+| Threat | Attack | Mitigation in the format | Left to the consumer |
+|---|---|---|---|
+| Key compromise | An attacker who has the observer's key signs false records. | None after the fact. `key_id` names the key, so all records from one key can be found. | Key revocation, and rejection of records signed after the compromise. The format has no revocation mechanism yet. |
+| Sybil observers | One party creates many observer keys to make one opinion look like many. | `admission_ref` points to an admission layer that can limit who observes. | Admission policy, and a minimum count of *independent* observers. |
+| Collusion between subject and observer | An admitted observer signs good records for a subject that pays it. | Principle 2 stops the subject from signing about itself. Nothing stops a colluding third party. | Diverse observers, and comparison of their records for the same subject. |
+| Self-certification | A subject observes itself under a second identity. | `subject.id` and `observer.id` should differ. The schema cannot detect a second identity. | Admission checks on who controls each identity. |
+| Replay | An old valid record is shown again as current. | `record_id` is unique, and `observed_at` dates the record. | Rejection of duplicate `record_id` values, and a freshness window on `observed_at`. |
+| Equivocation (chain fork) | An observer keeps two chains and shows each consumer a different one. | `prev` makes each chain tamper-evident, but two chains can both be valid. | Publication in a shared append-only log, and a check that one key never signs two records with the same `prev`. |
+| Truncation and omission | An observer leaves out bad records, or stops its chain before them. | `prev` exposes a gap inside the part of a chain that a consumer sees. | Comparison with a log, and the treatment of silence as missing evidence, not as good evidence. |
+| False timestamps | An observer back-dates or post-dates `observed_at`. | One canonical timestamp form, so the value cannot be changed after signing. | Comparison with log inclusion time or with other observers. |
+| Swap of the declared document or card | The subject changes its capability document or card after the observation, but keeps the same URL. | `claim.declared_hash` and `subject.card_hash` pin the exact bytes that were observed. | Fetching the document and comparing the hash. |
+| Lying proxy witness | An observer that sits between the parties (`proxy_witness`) misreports the interaction, or reports one that never took place. | `interaction` ties the report to one named interaction. | Corroboration from the other party or from other witnesses. The rules for `witness` are not defined yet. |
+| Canonicalization differences | Two implementations make different bytes from one record. One verifier accepts a signature and another rejects it, or both read different content. | RFC 8785, integers only, ASCII keys, and rejection of duplicate keys at parse time. `vectors/` lets implementations check that they agree. | A strict parser. Schema validation alone does not catch `1.0` or duplicate keys. |
+| Downgrade or confusion of algorithm | An attacker changes `signature_alg` to a weaker algorithm. | `signature_alg` is inside the signed bytes, and its enum has only `ed25519`. | Rejection of any algorithm that the verifier does not support. |
