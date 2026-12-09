@@ -19,15 +19,15 @@
   },
   "interaction": {
     "ref": "urn:uuid:01890a5d-ac96-774b-bcce-b302099a8057",
-    "witness": "sha256:a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+    "witness": "sha256:4c9a1d286275c19acf83d0485bd0d9cf715a26d847d89d8e096ec7a099c506db"
   },
   "observation": {
     "observed_at": "2026-07-26T10:00:00Z",
-    "method": "proxy_witness",
+    "method": "transaction_outcome",
     "result": "fulfilled",
     "confidence": "medium"
   },
   "prev": "sha256:7788ee997788ee997788ee997788ee997788ee997788ee997788ee997788ee99",
   "signature_alg": "ed25519",
-  "signature": "base64:sk+oqQvvGPjvEH/+c8hFdee92LAW1breQCLY9Iw3pMaUrrwmLil2BGA6df5CRdf9thysF/N9qScbH7hCrCArCQ=="
+  "signature": "base64:ndunYtNqIV02KTrjUL9utnE9jVVrEM+4vSccVC4VOAeVWvcC9XisWJF74V9kAEeiLreg01SIHJMGK0kcJn92Dg=="
 }

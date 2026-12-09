@@ -12,7 +12,7 @@ closed.
 |---|---|---|---|---|
 | `schema_version` | string | Required | Semver, e.g. `0.2.0` | Lets a consumer reject or branch on a schema it doesn't understand yet, instead of guessing. |
 | `record_id` | string | Required | ULID or UUIDv7 | A unique, sortable-by-time identifier, so records can be deduplicated and ordered without trusting `observed_at`. |
-| `type` | string | Required | `liveness`, `conformance`, `attestation`, `outcome_report` | Tells the consumer what kind of claim this is before it looks at the observation, since the four types imply different evidentiary weight. An `outcome_report` must carry `interaction`. |
+| `type` | string | Required | `liveness`, `conformance`, `attestation`, `outcome_report`, `interaction_witness` | Tells the consumer what kind of claim this is before it looks at the observation, since the types imply different evidentiary weight. An `outcome_report` and an `interaction_witness` must carry `interaction`. |
 | `subject.kind` | string | Required | `supplier`, `service` | Keeps the record shape open to services later (principle 4) while scoping v0.2 usage to suppliers. |
 | `subject.id` | string | Required | Any stable identifier; a DID or key fingerprint is preferred | The record must point at exactly one subject, and that pointer must survive the subject renaming itself. |
 | `subject.display_name` | string | Optional | Free text | Human-readable label for audit UIs; never used for identity matching. |
@@ -21,15 +21,15 @@ closed.
 | `observer.id` | string | Required | Any stable identifier | Identifies who is making the claim, since the record's credibility rests entirely on who signed it. |
 | `observer.key_id` | string | Required | Ed25519 `did:key`, e.g. `did:key:z6Mk…` | Names the key that signed the record, so a verifier can get the public key from the record itself. It may equal `observer.id`. |
 | `observer.admission_ref` | string | Optional | A reference into the admission layer, e.g. `admission:0xab12cd34` | Lets a consumer check that this observer was admitted to speak, without the evidence schema having to encode admission rules itself. |
-| `interaction` | object | Required if `type` is `outcome_report`; otherwise optional | Object with `ref` and `witness` | Ties an outcome report to one specific interaction, so a report cannot float free of the event it describes. |
-| `interaction.ref` | string | Required in `interaction` | Non-empty string, e.g. a URN | Identifies the interaction. |
-| `interaction.witness` | string | Required in `interaction` | Non-empty string | Evidence that the interaction took place. Semantics TBD; see [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). |
+| `interaction` | object | Required if `type` is `outcome_report` or `interaction_witness`; otherwise optional | Object with `ref`, and `witness` in an `outcome_report` | Ties an outcome report to one specific interaction, so a report cannot float free of the event it describes. |
+| `interaction.ref` | string | Required in `interaction` | Non-empty string, e.g. a URN | Identifies the interaction. The observer that relayed the interaction assigns it. The witness record and every outcome report about that interaction carry the same value. |
+| `interaction.witness` | string | Required if `type` is `outcome_report` | `sha256:<64 hex chars>` | The chain hash of the `interaction_witness` record for this interaction: sha256 of that record's canonical bytes, `signature` included. It lets a consumer find the witness record and confirm the report names exactly that record. |
 | `claim.capability` | string | Required | One of the controlled capability list, or free text prefixed `x-` | Names the specific behavior being observed, using a shared vocabulary so one supplier is comparable to — and replaceable by — another. |
 | `claim.declared_in` | string (URI) | Optional | Any URI | Points at the document where the subject described this capability, so the claim is traceable to its source. |
 | `claim.declared_hash` | string | Optional but recommended | `sha256:<64 hex chars>` | Hashes the declared document at observation time, so a later change to that document is detectable even if the URL is reused. |
 | `observation.observed_at` | string (date-time) | Required | RFC 3339, UTC, `Z` suffix, optional 3-digit fraction, e.g. `2026-07-25T08:15:00Z` | Anchors the claim to a specific instant, which is what makes the record falsifiable and auditable. |
 | `observation.window.start` / `.end` | string (date-time) | Optional (both required if `window` present) | Same format as `observed_at` | Some observations summarize a period (e.g. uptime over a day) rather than an instant; the window says what period was summarized. |
-| `observation.method` | string | Required | `http_probe`, `sandbox_selftest`, `transaction_outcome`, `peer_report`, `proxy_witness` | Tells the consumer how much to trust the result — a live transaction outcome and a peer's secondhand report carry different weight. `proxy_witness` means the observer saw the interaction from a position between the parties; its exact meaning is TBD. |
+| `observation.method` | string | Required | `http_probe`, `sandbox_selftest`, `transaction_outcome`, `peer_report`, `proxy_witness` | Tells the consumer how much to trust the result — a live transaction outcome and a peer's secondhand report carry different weight. `proxy_witness` means the observer relayed the interaction between the caller and the subject, and reports the final protocol state it saw (for example an A2A task state). It does not judge whether the answer was correct. |
 | `observation.result` | string | Required | `fulfilled`, `failed`, `unreachable`, `inconclusive` | A closed outcome vocabulary is what lets a consumer automate policy over records instead of parsing free text. |
 | `observation.measurements` | object | Optional | Free object; recommended keys `n_probes`, `n_success`, `p50_latency_ms`. A key ending in `_ms` is a duration in integer milliseconds | Carries method-specific detail without forcing the schema to enumerate every possible metric up front. |
 | `observation.confidence` | string | Optional | `low`, `medium`, `high` | Lets an observer flag its own uncertainty (e.g. a single probe vs. a thousand) without the consumer having to infer it from `measurements`. |
@@ -93,9 +93,13 @@ any of the following.
 - **That the chain is complete.** `prev` shows that a record follows another
   record. It cannot show that the observer published every record, or that
   it keeps only one chain.
-- **That the interaction took place.** `interaction.ref` and
-  `interaction.witness` are claims by the observer. Their verification rules
-  are not defined yet.
+- **That the interaction took place.** An `interaction_witness` record is
+  the relaying observer's signed claim that it did. A consumer must decide
+  whether it trusts that observer. An `outcome_report` proves only that its
+  author names that witness record.
+- **That an outcome report is true.** The reporter and the subject can agree
+  to make real calls to each other and report them as good. A witness makes
+  that cost real calls; it does not stop it.
 - **That the subject behaves the same elsewhere.** A record covers one
   capability, one deployment (if `deployment_id` is set), and one moment or
   window.
@@ -116,6 +120,29 @@ leaves to the consumer.
 | Truncation and omission | An observer leaves out bad records, or stops its chain before them. | `prev` exposes a gap inside the part of a chain that a consumer sees. | Comparison with a log, and the treatment of silence as missing evidence, not as good evidence. |
 | False timestamps | An observer back-dates or post-dates `observed_at`. | One canonical timestamp form, so the value cannot be changed after signing. | Comparison with log inclusion time or with other observers. |
 | Swap of the declared document or card | The subject changes its capability document or card after the observation, but keeps the same URL. | `claim.declared_hash` and `subject.card_hash` pin the exact bytes that were observed. | Fetching the document and comparing the hash. |
-| Lying proxy witness | An observer that sits between the parties (`proxy_witness`) misreports the interaction, or reports one that never took place. | `interaction` ties the report to one named interaction. | Corroboration from the other party or from other witnesses. The rules for `witness` are not defined yet. |
+| Lying proxy witness | An observer that sits between the parties (`proxy_witness`) misreports the interaction, or reports one that never took place. | `interaction` ties the report to one named interaction. | Corroboration from the other party or from other witnesses. Check an `outcome_report` against its witness record (see "Binding an outcome report"). |
 | Canonicalization differences | Two implementations make different bytes from one record. One verifier accepts a signature and another rejects it, or both read different content. | RFC 8785, integers only, ASCII keys, and rejection of duplicate keys at parse time. `vectors/` lets implementations check that they agree. | A strict parser. Schema validation alone does not catch `1.0` or duplicate keys. |
 | Downgrade or confusion of algorithm | An attacker changes `signature_alg` to a weaker algorithm. | `signature_alg` is inside the signed bytes, and its enum has only `ed25519`. | Rejection of any algorithm that the verifier does not support. |
+
+## Binding an outcome report
+
+Two records describe one interaction:
+
+1. `interaction_witness`, signed by the observer that relayed the call
+   (method `proxy_witness`). It carries `interaction.ref`.
+2. `outcome_report`, signed by the caller. It carries the same
+   `interaction.ref`, and `interaction.witness` is the chain hash of record 1.
+
+A consumer treats an outcome report as interaction-bound only if all of these
+hold. `check_outcome_report` in the Python reference applies them:
+
+- Each record's signature verifies under its own `observer.key_id`, and in
+  each record the observer is not the subject.
+- `interaction.witness` in the report equals the chain hash of the witness
+  record.
+- Both records have the same `interaction.ref` and the same `subject.id`.
+- The two records have different signing keys. A reporter cannot be its own
+  witness.
+
+A report that fails these checks is not invalid; it is unbound, and a
+consumer should weight it as an unverified claim.

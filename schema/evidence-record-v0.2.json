@@ -5,11 +5,30 @@
   "description": "A signed statement from one observer about one subject, at one time.",
   "type": "object",
   "$ref": "#/$defs/strictValue",
-  "if": {
-    "properties": { "type": { "const": "outcome_report" } },
-    "required": ["type"]
-  },
-  "then": { "required": ["interaction"] },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "type": { "const": "outcome_report" } },
+        "required": ["type"]
+      },
+      "then": {
+        "required": ["interaction"],
+        "properties": { "interaction": { "required": ["ref", "witness"] } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "interaction_witness" } },
+        "required": ["type"]
+      },
+      "then": {
+        "required": ["interaction"],
+        "properties": {
+          "observation": { "properties": { "method": { "const": "proxy_witness" } } }
+        }
+      }
+    }
+  ],
   "required": [
     "schema_version",
     "record_id",
@@ -37,7 +56,7 @@
     },
     "type": {
       "type": "string",
-      "enum": ["liveness", "conformance", "attestation", "outcome_report"]
+      "enum": ["liveness", "conformance", "attestation", "outcome_report", "interaction_witness"]
     },
     "subject": {
       "type": "object",
@@ -90,18 +109,17 @@
     },
     "interaction": {
       "type": "object",
-      "required": ["ref", "witness"],
-      "description": "The interaction this record reports on. Required when type is outcome_report.",
+      "required": ["ref"],
+      "description": "The interaction this record reports on. Required when type is outcome_report or interaction_witness.",
       "properties": {
         "ref": {
           "type": "string",
           "minLength": 1,
-          "description": "Identifies the interaction."
+          "description": "Identifies the interaction. The observer that relayed the interaction assigns it; a witness record and every outcome report about the same interaction carry the same value."
         },
         "witness": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Evidence that the interaction took place. Semantics TBD."
+          "$ref": "#/$defs/sha256",
+          "description": "The chain hash (sha256 of the canonical bytes, signature included) of the interaction_witness record for this interaction. Required when type is outcome_report."
         }
       }
     },

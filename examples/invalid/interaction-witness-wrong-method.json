@@ -1,0 +1,33 @@
+{
+  "schema_version": "0.2.0",
+  "record_id": "01J9ZR5G3A7Q2W8E4R6T1Y9N0P",
+  "type": "interaction_witness",
+  "subject": {
+    "kind": "supplier",
+    "id": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+    "display_name": "KaJota Labs",
+    "card_hash": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+    "deployment_id": "kajota-labs/payments/eu-west-1"
+  },
+  "observer": {
+    "id": "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw",
+    "key_id": "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw",
+    "admission_ref": "admission:0x1122aabb"
+  },
+  "claim": {
+    "capability": "payment.transfer"
+  },
+  "interaction": {
+    "ref": "urn:uuid:01890a5d-ac96-774b-bcce-b302099a8057"
+  },
+  "observation": {
+    "observed_at": "2026-07-26T09:59:58Z",
+    "method": "peer_report",
+    "result": "fulfilled",
+    "measurements": {
+      "latency_ms": 412
+    }
+  },
+  "signature_alg": "ed25519",
+  "signature": "base64:8bGM9/YP3uyWFi48NhYxV94t+RB3bsTVzDtD5VJd4oUbaYykmPgDytlyezkLDvczFvD5JMTZPEFLCrjwj6+WAg=="
+}

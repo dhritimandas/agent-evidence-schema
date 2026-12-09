@@ -16,3 +16,6 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["python"]
+
+[tool.ruff]
+src = ["python"]

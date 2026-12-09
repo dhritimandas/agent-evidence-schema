@@ -28,3 +28,9 @@ JSON has no comment syntax, so the fault for each file is explained here instead
 - **bad-key-id.json** — a copy of `liveness-supplier.json` with
   `observer.key_id` set to a `did:web`. The signing key must be an Ed25519
   `did:key`, so a verifier can get the public key from the record alone.
+- **outcome-report-missing-witness.json** — a copy of
+  `outcome-report-supplier.json` with `interaction.witness` deleted. An
+  `outcome_report` must name the witness record of its interaction.
+- **interaction-witness-wrong-method.json** — a copy of
+  `interaction-witness-supplier.json` with `observation.method` set to
+  `peer_report`. An `interaction_witness` must use the `proxy_witness` method.

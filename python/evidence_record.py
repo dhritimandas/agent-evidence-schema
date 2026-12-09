@@ -124,16 +124,20 @@ def verify_record(record: dict, public_key: Ed25519PublicKey) -> bool:
 
     Returns:
         True if the signature is valid for the record's other fields, False otherwise.
+        A malformed signature or a record that cannot be canonicalized is False,
+        never an exception.
     """
-    signature_field = record.get("signature", "")
-    if not signature_field.startswith("base64:"):
+    signature_field = record.get("signature")
+    if not isinstance(signature_field, str) or not signature_field.startswith(
+        "base64:"
+    ):
         return False
-    signature = b64decode(signature_field.removeprefix("base64:"))
-    unsigned = {k: v for k, v in record.items() if k != "signature"}
-    payload = canonical_bytes(unsigned)
     try:
+        signature = b64decode(signature_field.removeprefix("base64:"), validate=True)
+        unsigned = {k: v for k, v in record.items() if k != "signature"}
+        payload = canonical_bytes(unsigned)
         public_key.verify(signature, payload)
-    except InvalidSignature:
+    except (InvalidSignature, ValueError):
         return False
     return True
 
@@ -173,3 +177,155 @@ def did_key_from_public_key(public_key: Ed25519PublicKey) -> str:
     """
     raw = public_key.public_bytes(Encoding.Raw, PublicFormat.Raw)
     return f"did:key:z{_base58btc(ED25519_MULTICODEC_PREFIX + raw)}"
+
+
+def _base58btc_decode(text: str) -> bytes:
+    number = 0
+    for char in text:
+        index = BASE58_ALPHABET.find(char)
+        if index < 0:
+            raise ValueError(f"not a base58btc character: {char!r}")
+        number = number * 58 + index
+    body = number.to_bytes((number.bit_length() + 7) // 8, "big")
+    leading_ones = len(text) - len(text.lstrip("1"))
+    return b"\x00" * leading_ones + body
+
+
+def public_key_from_did_key(did: str) -> Ed25519PublicKey:
+    """Decode an Ed25519 did:key identifier to its public key.
+
+    Args:
+        did: A `did:key:z...` identifier for an Ed25519 key.
+
+    Returns:
+        The public key.
+
+    Raises:
+        ValueError: If `did` is not an Ed25519 did:key.
+    """
+    if not isinstance(did, str) or not did.startswith("did:key:z"):
+        raise ValueError("not a did:key identifier")
+    raw = _base58btc_decode(did.removeprefix("did:key:z"))
+    if len(raw) != 34 or not raw.startswith(ED25519_MULTICODEC_PREFIX):
+        raise ValueError("not an Ed25519 did:key")
+    return Ed25519PublicKey.from_public_bytes(raw[2:])
+
+
+def check_record(record: dict) -> list[str]:
+    """Check the rules a consumer can apply with the record alone.
+
+    The checks are: the signature verifies under the key that
+    `observer.key_id` names, and the observer is not the subject. Schema
+    validation is separate (use the JSON Schema). This says nothing about
+    whether the observer is admitted or honest; see SPEC, "What a record does
+    not prove".
+
+    Args:
+        record: A parsed evidence record (see `parse_record`).
+
+    Returns:
+        A list of failures. An empty list means every check passed.
+    """
+    failures: list[str] = []
+    observer = record.get("observer")
+    subject = record.get("subject")
+    observer = observer if isinstance(observer, dict) else {}
+    subject = subject if isinstance(subject, dict) else {}
+    try:
+        key = public_key_from_did_key(observer.get("key_id"))
+    except ValueError as error:
+        failures.append(f"observer.key_id: {error}")
+    else:
+        if not verify_record(record, key):
+            failures.append("signature does not verify under observer.key_id")
+    identities = {observer.get("id"), observer.get("key_id")} - {None}
+    if subject.get("id") in identities:
+        failures.append(
+            "the observer is the subject: a subject cannot sign its own record"
+        )
+    return failures
+
+
+def check_outcome_report(report: dict, witness: dict) -> list[str]:
+    """Check that an outcome report is tied to a witnessed interaction.
+
+    An `outcome_report` is the caller's judgement of a result. It counts as
+    interaction-bound only if an independent observer that relayed the call
+    signed an `interaction_witness` record for the same interaction, and the
+    report names that record by hash.
+
+    Args:
+        report: A parsed `outcome_report` record.
+        witness: The parsed `interaction_witness` record the report names.
+
+    Returns:
+        A list of failures. An empty list means the report is bound to the
+        witness. It does not mean the report is true.
+    """
+    failures = [f"report: {failure}" for failure in check_record(report)]
+    failures += [f"witness: {failure}" for failure in check_record(witness)]
+    section = lambda record, name: (
+        record.get(name) if isinstance(record.get(name), dict) else {}
+    )
+    if report.get("type") != "outcome_report":
+        failures.append("report: type is not outcome_report")
+    if witness.get("type") != "interaction_witness":
+        failures.append("witness: type is not interaction_witness")
+    if section(report, "interaction").get("witness") != chain_hash(witness):
+        failures.append(
+            "report.interaction.witness is not the hash of the witness record"
+        )
+    if section(report, "interaction").get("ref") != section(witness, "interaction").get(
+        "ref"
+    ):
+        failures.append("the two records name different interactions")
+    if section(report, "subject").get("id") != section(witness, "subject").get("id"):
+        failures.append("the two records name different subjects")
+    report_observer = section(report, "observer")
+    witness_observer = section(witness, "observer")
+    if report_observer.get("key_id") == witness_observer.get("key_id"):
+        failures.append("the reporter is its own witness")
+    return failures
+
+
+def _main(argv: list[str]) -> int:
+    """Check record files, or check a report against its witness."""
+    if len(argv) == 3 and argv[0] == "bind":
+        try:
+            with open(argv[1], "rb") as report, open(argv[2], "rb") as witness:
+                failures = check_outcome_report(
+                    parse_record(report.read()), parse_record(witness.read())
+                )
+        except (OSError, ValueError) as error:
+            failures = [str(error)]
+        print("OK   report is bound to the witness" if not failures else "FAIL")
+        for failure in failures:
+            print(f"  - {failure}")
+        return 1 if failures else 0
+    if len(argv) < 2 or argv[0] != "verify":
+        print("usage: python evidence_record.py verify <record.json>...")
+        print(
+            "       python evidence_record.py bind <outcome_report.json> <witness.json>"
+        )
+        return 2
+    status = 0
+    for path in argv[1:]:
+        try:
+            with open(path, "rb") as handle:
+                failures = check_record(parse_record(handle.read()))
+        except (OSError, ValueError) as error:
+            failures = [str(error)]
+        if failures:
+            status = 1
+            print(f"FAIL {path}")
+            for failure in failures:
+                print(f"  - {failure}")
+        else:
+            print(f"OK   {path}")
+    return status
+
+
+if __name__ == "__main__":
+    import sys
+
+    raise SystemExit(_main(sys.argv[1:]))

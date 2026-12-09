@@ -60,3 +60,30 @@ on the other.
 - `python/evidence_record.py` — strict parsing, RFC 8785 canonicalization,
   signing, verification, chain hashing.
 - `OPEN_QUESTIONS.md` — unresolved design questions.
+
+## Quick start
+
+```
+pip install "cryptography>=42.0" "jsonschema>=4.20" "rfc8785>=0.1.4" "pytest>=8.0"
+python -m pytest -q
+
+# Check signatures and the observer-is-not-subject rule:
+python python/evidence_record.py verify examples/*.json
+
+# Check that an outcome report is tied to a witnessed interaction:
+python python/evidence_record.py bind \
+  examples/outcome-report-supplier.json \
+  examples/interaction-witness-supplier.json
+```
+
+In code:
+
+```python
+from evidence_record import parse_record, check_record, check_outcome_report
+
+record = parse_record(open("record.json", "rb").read())  # strict parse
+failures = check_record(record)                           # [] means OK
+```
+
+`check_record` and `check_outcome_report` do not validate the JSON Schema.
+Validate against `schema/evidence-record-v0.2.json` as well.
