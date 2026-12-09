@@ -10,8 +10,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
 )
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 SIGNATURE_ALG = "ed25519"
+BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+ED25519_MULTICODEC_PREFIX = b"\xed\x01"
 
 
 class RecordParseError(ValueError):
@@ -146,3 +149,27 @@ def chain_hash(record: dict) -> str:
     """
     digest = hashlib.sha256(canonical_bytes(record)).hexdigest()
     return f"sha256:{digest}"
+
+
+def _base58btc(data: bytes) -> str:
+    number = int.from_bytes(data, "big")
+    encoded = ""
+    while number:
+        number, remainder = divmod(number, 58)
+        encoded = BASE58_ALPHABET[remainder] + encoded
+    leading_zeros = len(data) - len(data.lstrip(b"\x00"))
+    return "1" * leading_zeros + encoded
+
+
+def did_key_from_public_key(public_key: Ed25519PublicKey) -> str:
+    """Encode an Ed25519 public key as a did:key identifier.
+
+    Args:
+        public_key: The Ed25519 public key.
+
+    Returns:
+        `did:key:z` followed by the base58btc encoding of the ed25519-pub
+        multicodec prefix and the 32 raw key bytes.
+    """
+    raw = public_key.public_bytes(Encoding.Raw, PublicFormat.Raw)
+    return f"did:key:z{_base58btc(ED25519_MULTICODEC_PREFIX + raw)}"

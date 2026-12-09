@@ -55,6 +55,8 @@ on the other.
 - `schema/evidence-record-v0.2.json` — JSON Schema (draft 2020-12).
 - `examples/` — valid records; `examples/invalid/` — records that fail
   validation, with the fault explained in that directory's `README.md`.
+- `vectors/` — language-neutral test vectors with fixed keys; see
+  `vectors/README.md`.
 - `python/evidence_record.py` — strict parsing, RFC 8785 canonicalization,
   signing, verification, chain hashing.
 - `OPEN_QUESTIONS.md` — unresolved design questions.
