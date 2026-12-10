@@ -67,8 +67,7 @@
           "enum": ["supplier", "service"]
         },
         "id": {
-          "type": "string",
-          "minLength": 1,
+          "$ref": "#/$defs/printableAscii",
           "description": "A stable identifier. Prefer a DID or a key fingerprint."
         },
         "display_name": {
@@ -79,8 +78,7 @@
           "description": "Hash of the subject's capability card at observation time."
         },
         "deployment_id": {
-          "type": "string",
-          "minLength": 1,
+          "$ref": "#/$defs/printableAscii",
           "description": "Identifies the specific deployment of the subject that was observed."
         }
       }
@@ -90,8 +88,7 @@
       "required": ["id", "key_id"],
       "properties": {
         "id": {
-          "type": "string",
-          "minLength": 1,
+          "$ref": "#/$defs/printableAscii",
           "description": "The identity of the monitor."
         },
         "key_id": {
@@ -101,8 +98,7 @@
           "description": "The Ed25519 key that signed this record, as a did:key."
         },
         "admission_ref": {
-          "type": "string",
-          "minLength": 1,
+          "$ref": "#/$defs/printableAscii",
           "description": "Points to the admission record that admitted this observer."
         }
       }
@@ -113,8 +109,7 @@
       "description": "The interaction this record reports on. Required when type is outcome_report or interaction_witness.",
       "properties": {
         "ref": {
-          "type": "string",
-          "minLength": 1,
+          "$ref": "#/$defs/printableAscii",
           "description": "Identifies the interaction. The observer that relayed the interaction assigns it; a witness record and every outcome report about the same interaction carry the same value."
         },
         "witness": {

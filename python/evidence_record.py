@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import unicodedata
 from base64 import b64decode, b64encode
 
 import rfc8785
@@ -39,8 +40,11 @@ def _reject_constant(token: str) -> None:
 
 
 def _reject_floats(value: object) -> None:
+    """Reject values that have more than one valid byte form: floats, non-NFC text."""
     if isinstance(value, float):
         raise RecordParseError(f"non-integer number: {value!r}")
+    if isinstance(value, str) and not unicodedata.is_normalized("NFC", value):
+        raise RecordParseError(f"string is not in Unicode NFC: {value!r}")
     if isinstance(value, dict):
         for item in value.values():
             _reject_floats(item)
@@ -76,6 +80,7 @@ def parse_record(text: str | bytes) -> dict:
     )
     if not isinstance(record, dict):
         raise RecordParseError("a record must be a JSON object")
+    _reject_floats(record)
     return record
 
 

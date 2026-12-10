@@ -309,3 +309,39 @@ def test_cross_language_hash_from_nandatown_issue_372():
     )
     with pytest.raises(RecordParseError):
         canonical_bytes({**record, "at": 12.0})
+
+
+NFC_TEXT = "caf\u00e9"
+NFD_TEXT = "cafe\u0301"
+
+
+def test_nfc_text_is_accepted_and_non_nfc_text_is_rejected():
+    assert (
+        parse_record(json.dumps({"display_name": NFC_TEXT}))["display_name"] == NFC_TEXT
+    )
+    assert canonical_bytes({"display_name": NFC_TEXT}).hex().endswith("636166c3a9227d")
+    for text in (json.dumps({"a": NFD_TEXT}), json.dumps({"a": [{"b": NFD_TEXT}]})):
+        with pytest.raises(RecordParseError, match="NFC"):
+            parse_record(text)
+    with pytest.raises(RecordParseError, match="NFC"):
+        sign_record({"display_name": NFD_TEXT}, Ed25519PrivateKey.generate())
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ("subject", "id"),
+        ("subject", "deployment_id"),
+        ("observer", "id"),
+        ("observer", "admission_ref"),
+        ("interaction", "ref"),
+    ],
+    ids=".".join,
+)
+def test_identifier_fields_must_be_printable_ascii(validator, path):
+    record = parse_record((EXAMPLES_DIR / "outcome-report-supplier.json").read_bytes())
+    validator.validate(record)
+    record[path[0]] = {**record[path[0]], path[1]: "caf\u00e9"}
+    errors = list(validator.iter_errors(record))
+    assert len(errors) == 1
+    assert list(errors[0].absolute_path) == list(path)

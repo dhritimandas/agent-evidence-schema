@@ -52,12 +52,22 @@ implementations always sign and hash the same bytes.
   fraction of exactly 3 digits. One instant therefore has one string.
 - **Keys.** Every object key, at any depth, is printable ASCII (`0x20`–`0x7E`).
   This removes the UTF-16 ordering cases of RFC 8785.
+- **Identifiers.** `subject.id`, `subject.deployment_id`, `observer.id`,
+  `observer.admission_ref` and `interaction.ref` are printable ASCII. Consumers
+  compare these values, so two spellings of one identifier must not exist.
+- **Text values.** Every other string value must be in Unicode Normalization
+  Form C (NFC). A parser must reject a string that is not NFC; it must not
+  normalize it, because that changes the signed bytes. RFC 8785 keeps string
+  bytes as given, so without this rule `caf\u00e9` and `cafe\u0301` are one
+  text with two hashes. NFC of an assigned character is stable across Unicode
+  versions; avoid characters newer than the Unicode version of the oldest
+  runtime you must support.
 - **Duplicate keys.** A parser must reject an object that has the same key
   twice. Parsers differ on which value wins, so a duplicate key lets two
   verifiers read different records under one signature.
 
-JSON Schema cannot express the first two parse-time rules: it treats `1.0` as
-an integer and never sees duplicate keys. A verifier must use a strict parser,
+JSON Schema cannot express three of these rules: it treats `1.0` as an
+integer, never sees duplicate keys, and cannot test for NFC. A verifier must use a strict parser,
 for example `parse_record` in `python/evidence_record.py`, before it validates
 against the schema.
 
