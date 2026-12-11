@@ -87,3 +87,7 @@ failures = check_record(record)                           # [] means OK
 
 `check_record` and `check_outcome_report` do not validate the JSON Schema.
 Validate against `schema/evidence-record-v0.2.json` as well.
+
+## License
+
+Apache-2.0. See LICENSE.
