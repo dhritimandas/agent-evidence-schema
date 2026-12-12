@@ -27,7 +27,12 @@ JSON loading.
     then validate the signed record: validation must fail, and only because
     of the rule that `reason` names. (The unsigned input fails anyway,
     because `signature` is required.)
-  - `reason` names the rule: `float`, `duplicate_key`, or `non_ascii_key`.
+  - `reason` names the rule: `float`, `duplicate_key`, `non_nfc`,
+    `non_ascii_key`, or `non_ascii_identifier`.
+
+Case `07-nfc-text` has a non-ASCII value in NFC. Case `08-nfd-text` is the same
+text in NFD and must be refused at parse, never normalized. Case
+`09-non-ascii-identifier` has NFC text in `subject.id`, which must be printable ASCII.
 
 The accepted cases were checked once against an independent implementation:
 Node.js `crypto` with a sorted-key `JSON.stringify` canonicalizer. This check
