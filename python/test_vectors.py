@@ -28,8 +28,14 @@ KEYS = {k["name"]: k for k in KEYS_FILE["keys"]}
 CASE_PATHS = sorted((VECTORS_DIR / "cases").glob("*.json"))
 EXAMPLE_PATHS = sorted((ROOT / "examples").glob("*.json"))
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA)
-PARSE_ERROR_TEXT = {"float": "non-integer number", "duplicate_key": "duplicate key"}
-SCHEMA_ERROR_KEYWORD = {"non_ascii_key": "propertyNames"}
+PARSE_ERROR_TEXT = {
+    "float": "non-integer number",
+    "duplicate_key": "duplicate key",
+    "non_nfc": "not in Unicode NFC",
+}
+SCHEMA_ERROR_KEYWORD = {"non_ascii_key": "propertyNames", "non_ascii_identifier": "not"}
+# Where in the record the rule must fail, for reasons that name one field.
+SCHEMA_ERROR_PATH = {"non_ascii_identifier": ("subject", "id")}
 
 
 def _private_key(name: str) -> Ed25519PrivateKey:
@@ -64,6 +70,9 @@ def test_vectors_cover_required_cases():
         "04-negative-zero",
         "05-non-bmp-key",
         "06-duplicate-key",
+        "07-nfc-text",
+        "08-nfd-text",
+        "09-non-ascii-identifier",
     } <= names
 
 
@@ -103,6 +112,9 @@ def test_reject_vector(path):
         keyword = SCHEMA_ERROR_KEYWORD[case["reason"]]
         assert errors
         assert all(keyword in error.schema_path for error in errors)
+        path = SCHEMA_ERROR_PATH.get(case["reason"])
+        if path:
+            assert all(tuple(error.absolute_path) == path for error in errors)
 
 
 @pytest.mark.parametrize("path", EXAMPLE_PATHS, ids=lambda p: p.name)
