@@ -19,7 +19,7 @@
   },
   "interaction": {
     "ref": "urn:uuid:01890a5d-ac96-774b-bcce-b302099a8057",
-    "witness": "sha256:4c9a1d286275c19acf83d0485bd0d9cf715a26d847d89d8e096ec7a099c506db"
+    "witness": "sha256:6fab8d05501571d1bcad960c1743ac3c0a5e09f822ab5f4c0c77bb3004d00c23"
   },
   "observation": {
     "observed_at": "2026-07-26T10:00:00Z",
@@ -29,5 +29,5 @@
   },
   "prev": "sha256:7788ee997788ee997788ee997788ee997788ee997788ee997788ee997788ee99",
   "signature_alg": "ed25519",
-  "signature": "base64:ndunYtNqIV02KTrjUL9utnE9jVVrEM+4vSccVC4VOAeVWvcC9XisWJF74V9kAEeiLreg01SIHJMGK0kcJn92Dg=="
+  "signature": "base64:Qxd0r1o0JXdWJYY0+2c4gHMVDQEOsmuCq4YrrvBk6vcTRGh1lld8B6rAGaIrFcVs59DGmYKxp+jSI/ReZoQsBA=="
 }

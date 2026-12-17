@@ -24,6 +24,7 @@
       "then": {
         "required": ["interaction"],
         "properties": {
+          "interaction": { "required": ["ref", "caller"] },
           "observation": { "properties": { "method": { "const": "proxy_witness" } } }
         }
       }
@@ -111,6 +112,12 @@
         "ref": {
           "$ref": "#/$defs/printableAscii",
           "description": "Identifies the interaction. The observer that relayed the interaction assigns it; a witness record and every outcome report about the same interaction carry the same value."
+        },
+        "caller": {
+          "type": "string",
+          "maxLength": 56,
+          "pattern": "^did:key:z6Mk[1-9A-HJ-NP-Za-km-z]{44}$",
+          "description": "The did:key of the party that started the interaction, as the relaying proxy saw it. Required when type is interaction_witness. Only a report signed by this key can be bound to the witness."
         },
         "witness": {
           "$ref": "#/$defs/sha256",

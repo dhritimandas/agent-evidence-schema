@@ -34,3 +34,6 @@ JSON has no comment syntax, so the fault for each file is explained here instead
 - **interaction-witness-wrong-method.json** — a copy of
   `interaction-witness-supplier.json` with `observation.method` set to
   `peer_report`. An `interaction_witness` must use the `proxy_witness` method.
+- **interaction-witness-missing-caller.json** — a copy of
+  `interaction-witness-supplier.json` with `interaction.caller` deleted. An
+  `interaction_witness` must name the caller that started the interaction.
