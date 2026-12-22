@@ -70,16 +70,17 @@ python -m pytest -q
 # Check signatures and the observer-is-not-subject rule:
 python python/evidence_record.py verify examples/*.json
 
-# Check that an outcome report is tied to a witnessed interaction:
+# Check that a rating is bound to a call witnessed by a proxy you trust:
 python python/evidence_record.py bind \
   examples/outcome-report-supplier.json \
-  examples/interaction-witness-supplier.json
+  examples/interaction-witness-supplier.json \
+  --trust did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw
 ```
 
 In code:
 
 ```python
-from evidence_record import parse_record, check_record, check_outcome_report
+from evidence_record import parse_record, check_record, check_outcome_report, bound_reports
 
 record = parse_record(open("record.json", "rb").read())  # strict parse
 failures = check_record(record)                           # [] means OK

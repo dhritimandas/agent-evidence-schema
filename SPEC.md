@@ -104,9 +104,8 @@ any of the following.
   record. It cannot show that the observer published every record, or that
   it keeps only one chain.
 - **That the interaction took place.** An `interaction_witness` record is
-  the relaying observer's signed claim that it did. A consumer must decide
-  whether it trusts that observer. An `outcome_report` proves only that its
-  author names that witness record.
+  the relaying observer's signed claim that it did. It is evidence only for a
+  consumer that trusts that observer's key (see "Binding an outcome report").
 - **That an outcome report is true.** The reporter and the subject can agree
   to make real calls to each other and report them as good. A witness makes
   that cost real calls; it does not stop it.
@@ -136,23 +135,89 @@ leaves to the consumer.
 
 ## Binding an outcome report
 
-Two records describe one interaction:
+### Goal
 
-1. `interaction_witness`, signed by the observer that relayed the call
-   (method `proxy_witness`). It carries `interaction.ref`.
+A consumer counts a rating as **bound** only if a proxy that the consumer
+trusts signed a witness of a finished interaction between the rating's signer,
+as caller, and the rated subject, and the rating names that witness exactly.
+Every identity in this check is a signing key. Free-text fields such as
+`observer.id` are never used to decide who someone is.
+
+### Records
+
+1. `interaction_witness`, signed by the proxy that relayed the call (method
+   `proxy_witness`). It carries `interaction.ref` and `interaction.caller`,
+   the did:key of the party that started the interaction. A proxy writes one
+   witness record per interaction, at the first final state it sees; later
+   reads of that state add no record.
 2. `outcome_report`, signed by the caller. It carries the same
    `interaction.ref`, and `interaction.witness` is the chain hash of record 1.
 
-A consumer treats an outcome report as interaction-bound only if all of these
-hold. `check_outcome_report` in the Python reference applies them:
+### Rules
 
-- Each record's signature verifies under its own `observer.key_id`, and in
-  each record the observer is not the subject.
-- `interaction.witness` in the report equals the chain hash of the witness
-  record.
-- Both records have the same `interaction.ref` and the same `subject.id`.
-- The two records have different signing keys. A reporter cannot be its own
-  witness.
+The consumer supplies a non-empty set of trusted proxy keys. With an empty
+set, nothing is bound. `check_outcome_report` returns a list of failure codes;
+an empty list means bound.
 
-A report that fails these checks is not invalid; it is unbound, and a
-consumer should weight it as an unverified claim.
+| Code | Rule |
+|---|---|
+| `report_invalid`, `witness_invalid` | The record is an object, its signature verifies under its own `observer.key_id` (canonical base64 only), and that key is not its `subject.id`. |
+| `report_type`, `witness_type` | The types are `outcome_report` and `interaction_witness`. |
+| `witness_method` | The witness method is `proxy_witness`. |
+| `witness_untrusted` | The witness signing key is in the consumer's trusted set. |
+| `caller_missing` | The witness names a caller, as a did:key. |
+| `caller_mismatch` | The report signing key is that caller. |
+| `reporter_is_witness` | The report signing key is not the witness signing key. |
+| `witness_hash_mismatch` | `interaction.witness` in the report is the chain hash of the witness. |
+| `interaction_mismatch` | Both records have the same `interaction.ref`, and it is a string. |
+| `subject_mismatch` | Both records have the same `subject.id`, `card_hash` and `deployment_id`, each a string. A field absent from the witness must be absent from the report (null is not absent). |
+| `capability_mismatch` | The witness has a `claim.capability` string, and the report has the same one. |
+| `interaction_incomplete` | The witness result is `fulfilled` or `failed`. `unreachable` and `inconclusive` mean the call did not finish. |
+| `report_result_unknown` | The report result is one of `fulfilled`, `failed`, `unreachable`, `inconclusive`. |
+| `result_contradicts_witness` | The report does not say `fulfilled` when the witness says `failed`. |
+| `report_before_witness` | Both `observed_at` values match the schema timestamp form and are real dates (year 0001 or later), and the report's is not earlier than the witness's. |
+
+One witness binds at most one rating. `bound_reports` takes many reports and
+witnesses and returns at most one report per witness. If a caller signs two
+different reports for one witness, neither is bound.
+
+### Attacks these rules stop
+
+Each line is a test in `vectors/binding/`.
+
+| Attack | Stopped by |
+|---|---|
+| A party that did not make the call signs a rating and names a real witness. | `caller_mismatch` |
+| That party also copies the caller into its free-text `observer.id`. | `caller_mismatch` (only keys count) |
+| An attacker makes its own "proxy" key and witnesses a call that never happened. | `witness_untrusted` |
+| A trusted proxy key signs a witness with another method. | `witness_method` |
+| A witness with no caller is used by anyone. | `caller_missing` |
+| A real witness for one capability backs a rating for another. | `capability_mismatch` |
+| A rating says `fulfilled` for a call the proxy saw fail. | `result_contradicts_witness` |
+| A witness of a call that never finished backs a rating. | `interaction_incomplete` |
+| A rating is dated before the call it rates. | `report_before_witness` |
+| A rating names another subject than the witness. | `subject_mismatch` |
+| A witness is changed after signing. | `witness_invalid` |
+| The trusted proxy also rates the call. | `reporter_is_witness` |
+| The subject calls itself through the proxy and rates itself with its own key. | `report_invalid` |
+| A rating claims a deployment or card the proxy did not record. | `subject_mismatch` |
+| A third party sends records with wrong shapes to make the check fail for everyone. | `bound_reports` skips them and does not raise |
+| A rating is checked against a witness it does not name. | `witness_hash_mismatch` |
+| A rating names the right witness but another interaction. | `interaction_mismatch` |
+| A caller signs many ratings for one call. | `bound_reports` keeps none |
+| A third party resends a rating with its base64 signature spelled another way, to cancel it. | `report_invalid`: only the canonical base64 spelling verifies |
+
+### What binding does not stop
+
+- **A trusted proxy that lies.** The consumer chooses which proxy keys to
+  trust.
+- **Two colluding parties that make real calls through a trusted proxy and
+  rate each other.** Binding makes each rating cost a real call; it does not
+  stop paid-for calls.
+- **A subject that calls itself with a second key.** The proxy sees two
+  different keys, so this is the same case as two colluding parties.
+- **A rating that is false about quality.** The proxy sees that the call
+  finished, not whether the answer was good.
+
+A rating that is not bound is not invalid. A consumer should weight it as an
+unverified claim.

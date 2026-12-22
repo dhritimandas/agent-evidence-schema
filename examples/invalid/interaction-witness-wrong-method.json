@@ -18,7 +18,8 @@
     "capability": "payment.transfer"
   },
   "interaction": {
-    "ref": "urn:uuid:01890a5d-ac96-774b-bcce-b302099a8057"
+    "ref": "urn:uuid:01890a5d-ac96-774b-bcce-b302099a8057",
+    "caller": "did:key:z6MkiaMbhXHNA4eJVCCj8dbzKzTgYDKf6crKgHVHid1F1WCT"
   },
   "observation": {
     "observed_at": "2026-07-26T09:59:58Z",
@@ -29,5 +30,5 @@
     }
   },
   "signature_alg": "ed25519",
-  "signature": "base64:8bGM9/YP3uyWFi48NhYxV94t+RB3bsTVzDtD5VJd4oUbaYykmPgDytlyezkLDvczFvD5JMTZPEFLCrjwj6+WAg=="
+  "signature": "base64:PbMkTCNswG8yAV5ypDXIc2vkgn8oN3kNAa2RrJS8qNYmUQzDuODQpa9I+y4aTvGvghMjADXV+7Wsmb5KrWnMCg=="
 }

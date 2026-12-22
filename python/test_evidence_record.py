@@ -241,56 +241,26 @@ def _pair():
     )
 
 
+WITNESS_KEY = "did:key:z6MktwupdmLXVVqTzCw4i46r4uGyosGXRnR3XjN4Zq7oMMsw"
+
+
 def test_outcome_report_example_is_bound_to_its_witness():
     report, witness = _pair()
-    assert evidence_record.check_outcome_report(report, witness) == []
-    assert evidence_record._main(["bind", str(REPORT_PATH), str(WITNESS_PATH)]) == 0
-
-
-def test_a_report_is_not_bound_to_a_different_witness():
-    report, witness = _pair()
-    other = sign_record(
-        {k: v for k, v in witness.items() if k != "signature"}
-        | {"record_id": "01J9ZR5G3A7Q2W8E4R6T1Y9N0Q"},
-        Ed25519PrivateKey.from_private_bytes(
-            bytes.fromhex(
-                "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
-            )
-        ),
+    assert witness["observer"]["key_id"] == WITNESS_KEY
+    assert (
+        evidence_record.check_outcome_report(
+            report, witness, trusted_proxies={WITNESS_KEY}
+        )
+        == []
     )
-    assert evidence_record.check_record(other) == []
-    assert evidence_record.check_outcome_report(report, other) == [
-        "report.interaction.witness is not the hash of the witness record"
-    ]
 
 
-def test_a_reporter_cannot_be_its_own_witness():
-    key = Ed25519PrivateKey.generate()
-    did = evidence_record.did_key_from_public_key(key.public_key())
-    observer = {"id": did, "key_id": did}
-    base = {"subject": {"id": "did:key:zSubject"}, "observer": observer}
-    witness = sign_record(
-        base | {"type": "interaction_witness", "interaction": {"ref": "r"}}, key
-    )
-    report = sign_record(
-        base
-        | {
-            "type": "outcome_report",
-            "interaction": {"ref": "r", "witness": chain_hash(witness)},
-        },
-        key,
-    )
-    assert evidence_record.check_outcome_report(report, witness) == [
-        "the reporter is its own witness"
-    ]
-
-
-def test_a_report_about_another_subject_or_interaction_is_not_bound():
-    report, witness = _pair()
-    moved = {**witness, "subject": {**witness["subject"], "id": "did:key:zOther"}}
-    failures = evidence_record.check_outcome_report(report, moved)
-    assert "the two records name different subjects" in failures
-    assert "witness: signature does not verify under observer.key_id" in failures
+def test_cli_bind_needs_a_trusted_proxy():
+    args = ["bind", str(REPORT_PATH), str(WITNESS_PATH)]
+    assert evidence_record._main([*args, "--trust", WITNESS_KEY]) == 0
+    other = "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK"
+    assert evidence_record._main([*args, "--trust", other]) == 1
+    assert evidence_record._main(args) == 2
 
 
 def test_cross_language_hash_from_nandatown_issue_372():
@@ -345,3 +315,16 @@ def test_identifier_fields_must_be_printable_ascii(validator, path):
     errors = list(validator.iter_errors(record))
     assert len(errors) == 1
     assert list(errors[0].absolute_path) == list(path)
+
+
+def test_verify_record_rejects_a_respelled_signature():
+    record = parse_record((EXAMPLES_DIR / "liveness-supplier.json").read_bytes())
+    key = evidence_record.public_key_from_did_key(record["observer"]["key_id"])
+    assert verify_record(record, key)
+    encoded = record["signature"].removeprefix("base64:")
+    assert encoded.endswith("==")
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    respelled = alphabet[alphabet.index(encoded[-3]) | 0b11]
+    copy_ = {**record, "signature": "base64:" + encoded[:-3] + respelled + "=="}
+    assert copy_["signature"] != record["signature"]
+    assert not verify_record(copy_, key)
